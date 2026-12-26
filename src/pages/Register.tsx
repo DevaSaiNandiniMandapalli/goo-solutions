@@ -37,7 +37,7 @@ export default function Register() {
       <AuthShell title="Almost there" subtitle="Your details were validated successfully."
         notice="Account creation is handled by the school workspace administrator while email verification is not connected yet. Use a demo account to explore the platform right now.">
         <div className="card p-5">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/15">
             <CheckCircle2 className="h-6 w-6" />
           </span>
           <p className="mt-3 font-display text-base font-bold text-foreground">Validation passed ✓</p>

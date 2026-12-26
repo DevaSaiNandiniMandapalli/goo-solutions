@@ -102,7 +102,7 @@ export default function Reports() {
         </div>
         <div className="card p-5 animate-fade-up">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600 ring-1 ring-purple-500/15"><Database className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-400 ring-1 ring-purple-500/15"><Database className="h-5 w-5" /></span>
             <div>
               <p className="text-xs text-muted">Storage Growth</p>
               <p className="font-display text-xl font-bold text-foreground">+{data.storageDelta.toFixed(1)} GB</p>
@@ -112,7 +112,7 @@ export default function Reports() {
         </div>
         <div className="card p-5 animate-fade-up">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15"><TrendingUp className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/15"><TrendingUp className="h-5 w-5" /></span>
             <div>
               <p className="text-xs text-muted">Avg Project Progress</p>
               <p className="font-display text-xl font-bold text-foreground">{data.avgProgress}%</p>
@@ -122,7 +122,7 @@ export default function Reports() {
         </div>
         <div className="card p-5 animate-fade-up">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15"><CalendarDays className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 ring-1 ring-indigo-500/15"><CalendarDays className="h-5 w-5" /></span>
             <div>
               <p className="text-xs text-muted">Avg Uptime</p>
               <p className="font-display text-xl font-bold text-foreground">{(db.uptime.reduce((a, b) => a + b, 0) / db.uptime.length).toFixed(2)}%</p>

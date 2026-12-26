@@ -53,9 +53,9 @@ function loadDb(): SeedDb {
 }
 
 const ACCENTS: Record<Settings["appearance"]["accent"], [string, string, string]> = {
-  red: ["#dc2626", "#b91c1c", "#fef2f2"],
-  rose: ["#e11d48", "#be123c", "#fff1f2"],
-  orange: ["#ea580c", "#c2410c", "#fff7ed"],
+  red: ["#f20d18", "#ff4d55", "#2a0a0e"],
+  rose: ["#f43f5e", "#fb7185", "#2a0a12"],
+  orange: ["#f97316", "#fb923c", "#2a1508"],
 };
 
 function applyAccent(accent: Settings["appearance"]["accent"]) {

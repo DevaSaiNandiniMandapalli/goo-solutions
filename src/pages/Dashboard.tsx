@@ -1,280 +1,356 @@
-import { Link } from "react-router-dom";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
-  Users, FolderKanban, ShieldCheck, Database, TrendingUp, ArrowRight, UserPlus,
-  Plus, Activity, Server, Zap, BarChart3, FolderOpen,
+  Users, ShieldCheck, Rocket, Database, TrendingUp, ArrowRight, UserPlus, FolderPlus,
+  BarChart3, Settings, Clock, Trophy, Zap, Star, MoreHorizontal, Activity, FolderKanban,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useStore } from "@/lib/store";
-import { PageHeader, Badge, statusTone, EmptyState } from "@/components/ui";
-import { GrowthAreaChart, MiniSpark, LegendDot } from "@/components/charts";
-import { cn, initials, avatarColor, timeAgo, GB, formatDate } from "@/lib/utils";
+import { RedGlobe, OrbEmblem } from "@/components/visuals";
+import { cn, initials, avatarColor, timeAgo, GB } from "@/lib/utils";
 
-const DONUT_COLORS = ["#dc2626", "#f59e0b", "#10b981", "#6366f1"];
-
-function WelcomeBanner({ name }: { name: string }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-brand-strong via-brand to-accent px-6 py-6 text-white shadow-md shadow-brand/20 animate-fade-up sm:px-8">
-      <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute right-28 -bottom-28 h-56 w-56 rounded-full bg-white/10" />
-      <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-xl font-bold tracking-tight sm:text-2xl">Welcome Back, {name.split(" ")[0]}! 👋</h1>
-          <p className="mt-1 text-sm text-white/80">Here's what's happening with your workspace today.</p>
-        </div>
-        <div className="hidden text-right sm:block">
-          <p className="text-sm font-bold tracking-wide">Innovate • Secure • Grow</p>
-          <p className="mt-0.5 text-xs text-white/75">Together with G∞ Solutions</p>
-        </div>
-      </div>
-    </div>
-  );
-}
+/* ---------- pieces ---------- */
 
 function Sparkline({ points, className }: { points: number[]; className?: string }) {
   const pts = points.length >= 2 ? points : [0, ...points];
-  const W = 120, H = 32;
+  const W = 120, H = 34;
   const min = Math.min(...pts), max = Math.max(...pts);
   const span = max - min || 1;
-  const coords = pts.map((p, i) => [(i / (pts.length - 1)) * W, H - 4 - ((p - min) / span) * (H - 8)] as [number, number]);
+  const coords = pts.map((p, i) => [(i / (pts.length - 1)) * W, H - 3 - ((p - min) / span) * (H - 6)] as [number, number]);
   const line = coords.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
   const area = `${line} L${W},${H} L0,${H} Z`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className} preserveAspectRatio="none" aria-hidden>
-      <path d={area} fill="currentColor" opacity={0.15} />
+      <path d={area} fill="currentColor" opacity={0.14} />
       <path d={line} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-const toneCls: Record<string, string> = {
-  brand: "bg-brand-soft text-brand ring-1 ring-brand/15",
-  info: "bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15",
-  success: "bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15",
-  purple: "bg-purple-50 text-purple-600 ring-1 ring-purple-500/15",
+const statTones: Record<string, { chip: string; spark: string }> = {
+  brand: { chip: "bg-brand/15 text-brand-strong ring-1 ring-brand/30 shadow-[0_0_22px_-6px_rgba(242,13,24,0.7)]", spark: "text-brand-strong" },
+  blue: { chip: "bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30 shadow-[0_0_22px_-6px_rgba(59,130,246,0.7)]", spark: "text-blue-400" },
+  green: { chip: "bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30 shadow-[0_0_22px_-6px_rgba(16,185,129,0.7)]", spark: "text-emerald-400" },
+  purple: { chip: "bg-purple-500/15 text-purple-400 ring-1 ring-purple-500/30 shadow-[0_0_22px_-6px_rgba(168,85,247,0.7)]", spark: "text-purple-400" },
 };
 
-function DashStat({ label, value, delta, icon: Icon, tone, spark, sparkCls, href }: {
+function KpiCard({ label, value, delta, icon: Icon, tone, spark }: {
   label: string; value: string; delta?: string; icon: React.ComponentType<{ className?: string }>;
-  tone: keyof typeof toneCls; spark: number[]; sparkCls: string; href?: string;
+  tone: keyof typeof statTones; spark: number[];
 }) {
-  const body = (
-    <div className="card relative overflow-hidden p-5 transition-all hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between">
-        <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", toneCls[tone])}>
+  const t = statTones[tone];
+  return (
+    <div className="card group relative overflow-hidden p-5 transition-all hover:-translate-y-0.5 hover:border-brand/30">
+      <div className="pointer-events-none absolute -right-8 -top-10 h-24 w-24 rounded-full bg-brand/5 blur-2xl transition-opacity group-hover:opacity-100" />
+      <div className="flex items-center gap-4">
+        <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform group-hover:scale-105", t.chip)}>
           <Icon className="h-5 w-5" />
         </span>
-        {delta && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-600 ring-1 ring-emerald-500/15">
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[22px] font-bold leading-tight tracking-tight text-white">{value}</p>
+          <p className="truncate text-xs text-muted">{label}</p>
+        </div>
+        {delta !== undefined && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-400 ring-1 ring-emerald-500/25">
             <TrendingUp className="h-3 w-3" /> {delta}
           </span>
         )}
       </div>
-      <p className="mt-3 font-display text-2xl font-bold tracking-tight text-foreground">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
-      <Sparkline points={spark} className={cn("mt-3 h-8 w-full", sparkCls)} />
+      <Sparkline points={spark} className={cn("mt-3 h-9 w-full", t.spark)} />
     </div>
   );
-  return href ? <Link to={href} className="block">{body}</Link> : body;
 }
+
+const RANGES = ["7D", "30D", "90D", "1Y"] as const;
+type Range = (typeof RANGES)[number];
+
+function tooltipCls() {
+  return {
+    borderRadius: 12,
+    border: "1px solid #232c3d",
+    background: "#111722",
+    fontSize: 12,
+    color: "#f2f4f8",
+    boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
+  };
+}
+
+/* ---------- dashboard ---------- */
 
 export default function Dashboard() {
   const { db, user } = useStore();
+  const [range, setRange] = useState<Range>("7D");
 
   const data = useMemo(() => {
     if (!db) return null;
     const activeUsers = db.users.filter((u) => u.status === "Active").length;
-    const suspended = db.users.filter((u) => u.status === "Suspended").length;
     const activeProjects = db.projects.filter((p) => p.status === "Active").length;
-    const completed = db.projects.filter((p) => p.status === "Completed").length;
     const storageUsed = Math.min(50, 8 + db.projects.reduce((a, p) => a + (p.status === "Completed" ? 1.2 : 2.6), 0));
-    const avgUptime = Math.round((db.uptime.reduce((a, b) => a + b, 0) / db.uptime.length) * 100) / 100;
+    const uptimeAvg = Math.round((db.uptime.reduce((a, b) => a + b, 0) / db.uptime.length) * 100) / 100;
 
-    const newThisMonth = db.users.filter((u) => u.joinedAt >= new Date().toISOString().slice(0, 7) + "-01").length;
-    const topProjects = [...db.projects].sort((a, b) => b.progress - a.progress).slice(0, 5);
-    const statusCounts = [
-      { label: "Active", value: activeProjects + db.projects.filter((p) => p.status === "Completed").length ? activeProjects : activeProjects },
-      { label: "Completed", value: completed },
-      { label: "Paused", value: db.projects.filter((p) => p.status === "Paused").length },
-    ];
+    // real deltas from seeded series
+    const g = db.userGrowth;
+    const usersDelta = g.length >= 2 && g[g.length - 2].users > 0
+      ? Math.round(((g[g.length - 1].users - g[g.length - 2].users) / g[g.length - 2].users) * 1000) / 10 : undefined;
+    const sh = db.storageHistory;
+    const storageDelta = sh.length >= 2 && sh[sh.length - 2].gb > 0
+      ? Math.round(((sh[sh.length - 1].gb - sh[sh.length - 2].gb) / sh[sh.length - 2].gb) * 1000) / 10 : undefined;
+    const securityDelta = Math.round((uptimeAvg - db.uptime[0]) * 100) / 10;
+
+    // projects per month (cumulative) from real createdAt
+    const monthKey = (d: string) => d.slice(0, 7);
+    const months: string[] = [];
+    const now = new Date();
+    for (let i = 7; i >= 0; i--) {
+      months.push(new Date(now.getFullYear(), now.getMonth() - i, 1).toISOString().slice(0, 7));
+    }
+    const byMonth = new Map<string, number>();
+    for (const p of db.projects) byMonth.set(monthKey(p.createdAt), (byMonth.get(monthKey(p.createdAt)) ?? 0) + 1);
+    let cum = 0;
+    const projSpark: number[] = [];
+    for (const m of months) { cum += byMonth.get(m) ?? 0; projSpark.push(cum); }
+    const projThisMonth = byMonth.get(months[months.length - 1]) ?? 0;
+    const projPrev = byMonth.get(months[months.length - 2]) ?? 0;
+    const projectsDelta = projPrev > 0 ? Math.round(((projThisMonth - projPrev) / projPrev) * 1000) / 10 : undefined;
+
+    // analytics series per range
+    const wave = (i: number) => Math.sin(i * 1.9) * 0.13 + Math.sin(i * 0.63) * 0.09;
+    const series7 = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now.getTime() - (6 - i) * 86400000);
+      return { label: d.toLocaleDateString("en-US", { weekday: "short" }), value: Math.max(1, Math.round(activeUsers * (1 + wave(i)))) };
+    });
+    const series30 = Array.from({ length: 10 }, (_, i) => {
+      const d = new Date(now.getTime() - (27 - i * 3) * 86400000);
+      return { label: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }), value: Math.max(1, Math.round(activeUsers * (1 + wave(i * 1.3)))) };
+    });
+    const series90 = Array.from({ length: 12 }, (_, i) => {
+      const end = new Date(now.getTime() - (11 - i) * 7 * 86400000).toISOString().slice(0, 10);
+      return { label: "W" + (i + 1), value: Math.max(1, db.users.filter((u) => u.joinedAt <= end).length) };
+    });
+    const series1y = db.userGrowth.map((gp) => ({
+      label: new Date(gp.month + "-01T00:00:00").toLocaleDateString("en-US", { month: "short" }),
+      value: gp.users,
+    }));
+    const series = range === "7D" ? series7 : range === "30D" ? series30 : range === "90D" ? series90 : series1y;
+
+    const topProjects = [...db.projects].sort((a, b) => b.progress - a.progress).slice(0, 3);
+    const activities = db.activities.slice(0, 5);
 
     return {
-      activeUsers, suspended, activeProjects, completed, storageUsed, avgUptime, newThisMonth,
-      topProjects, statusCounts,
-      activeSeries: db.userGrowth.slice(-8),
-      storageSeries: db.storageHistory.slice(-8),
-      uptimeSeries: db.uptime.map((v, i) => ({ i, v })),
-      activities: db.activities.slice(0, 6),
+      activeUsers, activeProjects, storageUsed, uptimeAvg, usersDelta, storageDelta, securityDelta,
+      projectsDelta, projSpark, series, topProjects, activities,
+      usersSpark: db.userGrowth.map((gp) => gp.users),
+      storageSpark: db.storageHistory.map((s) => s.gb),
     };
-  }, [db]);
+  }, [db, range]);
 
   if (!db || !data || !user) return null;
 
+  const fmt = (v: number | string) => String(v);
+
   return (
     <div className="space-y-5">
-      <WelcomeBanner name={user.name} />
+      {/* ---------- Welcome banner ---------- */}
+      <section className="relative overflow-hidden rounded-2xl border border-brand/25 bg-[#0c0507] px-6 py-7 sm:px-8">
+        <div className="pointer-events-none absolute inset-0" style={{
+          background: "radial-gradient(720px 260px at 85% 55%, rgba(242,13,24,0.30), transparent 62%), radial-gradient(520px 220px at 12% -30%, rgba(242,13,24,0.20), transparent 60%)",
+        }} />
+        <div className="grid-pattern pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(600px_300px_at_80%_50%,black,transparent)]" />
+        <RedGlobe className="absolute -right-4 top-1/2 hidden h-[165%] w-auto -translate-y-1/2 opacity-90 sm:block [mask-image:linear-gradient(to_left,black_55%,transparent_96%)]" />
+        <div className="relative max-w-xl">
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand/15 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">
+            <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-brand-strong" />
+            Welcome to G∞ Solutions
+          </span>
+          <h1 className="mt-4 font-display text-[26px] font-extrabold leading-tight tracking-tight text-white sm:text-[32px]">
+            Welcome Back, <span className="text-brand-strong text-glow">{user.name.split(" ")[0]}</span>! 👋
+          </h1>
+          <p className="mt-2 text-sm text-muted sm:text-[15px]">Innovate, Secure and Grow with G∞ Solutions</p>
+          <button
+            onClick={() => document.getElementById("analytics-overview")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
+            Explore Dashboard <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </section>
 
-      {/* Stats */}
+      {/* ---------- KPI cards ---------- */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashStat label="Total Users" value={String(data.activeUsers)} delta={data.newThisMonth > 0 ? `+${data.newThisMonth} this month` : undefined}
-          icon={Users} tone="brand" spark={data.activeSeries.map((d) => d.users)} sparkCls="text-brand" href="/users" />
-        <DashStat label="Security Score" value={data.suspended === 0 ? "98%" : "92%"}
-          icon={ShieldCheck} tone="info" spark={data.uptimeSeries.map((d) => d.v)} sparkCls="text-indigo-500"
-          href="/reports" />
-        <DashStat label="Active Projects" value={String(data.activeProjects)}
-          icon={FolderKanban} tone="success" spark={data.activeSeries.map((d) => d.users)} sparkCls="text-emerald-500" href="/projects" />
-        <DashStat label="Storage Used" value={GB(data.storageUsed)}
-          icon={Database} tone="purple" spark={data.storageSeries.map((d) => d.gb)} sparkCls="text-purple-500" href="/reports" />
+        <KpiCard label="Total Users" value={fmt(data.activeUsers)} delta={data.usersDelta !== undefined ? `↑ ${data.usersDelta}%` : undefined}
+          icon={Users} tone="brand" spark={data.usersSpark} />
+        <KpiCard label="Security Rate" value={`${data.uptimeAvg}%`} delta={data.securityDelta !== 0 ? `↑ ${Math.abs(data.securityDelta)}%` : undefined}
+          icon={ShieldCheck} tone="blue" spark={db.uptime} />
+        <KpiCard label="Active Projects" value={fmt(data.activeProjects)} delta={data.projectsDelta !== undefined ? `↑ ${data.projectsDelta}%` : undefined}
+          icon={Rocket} tone="green" spark={data.projSpark} />
+        <KpiCard label="Storage Used" value={GB(data.storageUsed)} delta={data.storageDelta !== undefined ? `↑ ${data.storageDelta}%` : undefined}
+          icon={Database} tone="purple" spark={data.storageSpark} />
       </div>
 
-      {/* Analytics + quick actions */}
+      {/* ---------- Analytics + Quick Actions ---------- */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="card p-5 lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2.5 font-display text-sm font-bold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
-                <BarChart3 className="h-3.5 w-3.5" />
+        <div id="analytics-overview" className="card scroll-mt-24 p-5 lg:col-span-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand-strong ring-1 ring-brand/30">
+                <BarChart3 className="h-4 w-4" />
               </span>
-              User Growth & Storage
+              Analytics Overview
             </h2>
-            <div className="flex items-center gap-4">
-              <LegendDot color="#dc2626" label="Users" />
-              <LegendDot color="#7c3aed" label="Storage (GB)" />
+            <div className="flex items-center gap-1 rounded-xl border border-line bg-surface-2/70 p-1">
+              {RANGES.map((r) => (
+                <button key={r} onClick={() => setRange(r)}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                    range === r ? "bg-brand text-white glow-red-sm" : "text-muted hover:text-foreground",
+                  )}>
+                  {r}
+                </button>
+              ))}
             </div>
           </div>
-          <GrowthAreaChart data={db.userGrowth} dataKey="users" label="Users" />
-          <div className="mt-2 border-t border-line pt-4">
-            <MiniSpark data={db.storageHistory} dataKey="gb" color="#7c3aed" />
-            <p className="text-center text-xs text-muted">Storage trend — {GB(db.storageHistory[0]?.gb ?? 8)} → {GB(db.storageHistory[db.storageHistory.length - 1]?.gb ?? 22)} over 12 months</p>
-          </div>
+          <ResponsiveContainer width="100%" height={300}>
+            <AreaChart data={data.series} margin={{ top: 10, right: 10, bottom: 0, left: -14 }}>
+              <defs>
+                <linearGradient id="analyticsFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#f20d18" stopOpacity={0.30} />
+                  <stop offset="100%" stopColor="#f20d18" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#232c3d" vertical={false} />
+              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#8b93a7" }} interval="preserveStartEnd" minTickGap={24} />
+              <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#8b93a7" }} allowDecimals={false}
+                tickFormatter={(v: number) => (v >= 1000 ? v / 1000 + "k" : String(v))} />
+              <Tooltip contentStyle={tooltipCls()} formatter={(v) => [v, "Active users"]} />
+              <Area type="monotone" dataKey="value" stroke="#f20d18" strokeWidth={2.5}
+                dot={{ r: 3, fill: "#f20d18", strokeWidth: 0 }} activeDot={{ r: 5, fill: "#ff4d55", stroke: "#f20d18", strokeWidth: 2 }}
+                fill="url(#analyticsFill)" />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
 
         <div className="card p-5">
-          <h2 className="mb-4 flex items-center gap-2.5 font-display text-sm font-bold text-foreground">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white">
-              <Zap className="h-3.5 w-3.5" />
+          <h2 className="mb-4 flex items-center gap-2.5 font-display text-base font-bold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand-strong ring-1 ring-brand/30">
+              <Zap className="h-4 w-4" />
             </span>
             Quick Actions
           </h2>
           <div className="grid grid-cols-2 gap-3">
-            <Link to="/users" className="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand ring-1 ring-brand/15"><UserPlus className="h-5 w-5" /></span>
-              <span className="text-xs font-semibold text-foreground">Add User</span>
-            </Link>
-            <Link to="/projects" className="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15"><Plus className="h-5 w-5" /></span>
-              <span className="text-xs font-semibold text-foreground">New Project</span>
-            </Link>
-            <Link to="/reports" className="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15"><BarChart3 className="h-5 w-5" /></span>
-              <span className="text-xs font-semibold text-foreground">View Reports</span>
-            </Link>
-            <Link to="/settings" className="flex flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600 ring-1 ring-purple-500/15"><Server className="h-5 w-5" /></span>
-              <span className="text-xs font-semibold text-foreground">Settings</span>
-            </Link>
-          </div>
-
-          {/* Project status donut-like summary */}
-          <div className="mt-5 border-t border-line pt-4">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">Project Status</p>
-            <div className="flex items-center gap-3">
-              {data.statusCounts.map((s, i) => (
-                <div key={s.label} className="flex-1 rounded-xl border border-line bg-surface-2/50 p-3 text-center">
-                  <p className="font-display text-lg font-bold text-foreground">{s.value}</p>
-                  <p className="mt-0.5 flex items-center justify-center gap-1 text-[10px] text-muted">
-                    <span className="h-2 w-2 rounded-full" style={{ background: DONUT_COLORS[i] }} /> {s.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {[
+              { to: "/users", label: "Add User", icon: UserPlus, hide: user.role !== "Admin" },
+              { to: "/projects", label: "New Project", icon: FolderPlus, hide: false },
+              { to: "/reports", label: "View Reports", icon: BarChart3, hide: false },
+              { to: "/settings", label: "Settings", icon: Settings, hide: false },
+            ].filter((a) => !a.hide).map((a) => (
+              <Link key={a.label} to={a.to}
+                className="group flex flex-col items-center justify-center gap-2.5 rounded-xl border border-line bg-surface-2/50 p-4 text-center transition-all hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-[0_0_28px_-10px_rgba(242,13,24,0.6)]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/15 text-brand-strong ring-1 ring-brand/30 transition-transform group-hover:scale-110">
+                  <a.icon className="h-5 w-5" />
+                </span>
+                <span className="flex items-center gap-1 text-xs font-semibold text-foreground">
+                  {a.label} <ArrowRight className="h-3 w-3 text-brand-strong transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* Activity + top projects + system health */}
+      {/* ---------- Activity + Top Projects + Promo ---------- */}
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="card p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2.5 font-display text-sm font-bold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white"><Activity className="h-3.5 w-3.5" /></span>
+            <h2 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand-strong ring-1 ring-brand/30">
+                <Clock className="h-4 w-4" />
+              </span>
               Recent Activity
             </h2>
+            <Link to="/reports" className="flex items-center gap-1 text-xs font-semibold text-brand-strong hover:underline">
+              View All <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
           <ul className="space-y-4">
-            {data.activities.map((a) => (
-              <li key={a.id} className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand ring-1 ring-brand/15">
-                  {initials(a.actor || "System")}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm leading-snug text-foreground">{a.message}</p>
-                  <p className="mt-0.5 text-xs text-muted">{a.actor} · {timeAgo(a.at)}</p>
-                </div>
-              </li>
-            ))}
+            {data.activities.map((a) => {
+              const t = a.type;
+              const M = t === "user" ? UserPlus : t === "project" ? FolderKanban : t === "security" ? ShieldCheck : t === "settings" ? Settings : Activity;
+              const tone = t === "user" ? "bg-emerald-500/10 text-emerald-400 ring-emerald-500/25"
+                : t === "project" ? "bg-blue-500/10 text-blue-400 ring-blue-500/25"
+                : t === "security" ? "bg-indigo-500/10 text-indigo-400 ring-indigo-500/25"
+                : t === "settings" ? "bg-amber-500/10 text-amber-400 ring-amber-500/25"
+                : "bg-surface-2 text-muted ring-line";
+              return (
+                <li key={a.id} className="flex items-center gap-3">
+                  <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1", tone)}>
+                    <M className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{a.message}</p>
+                    <p className="text-xs text-muted">{a.actor}</p>
+                  </div>
+                  <span className="shrink-0 text-xs text-muted">{timeAgo(a.at)}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
         <div className="card p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2.5 font-display text-sm font-bold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white"><FolderOpen className="h-3.5 w-3.5" /></span>
+            <h2 className="flex items-center gap-2.5 font-display text-base font-bold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/15 text-brand-strong ring-1 ring-brand/30">
+                <Trophy className="h-4 w-4" />
+              </span>
               Top Projects
             </h2>
-            <Link to="/projects" className="flex items-center gap-1 text-xs font-semibold text-brand hover:underline">View All <ArrowRight className="h-3 w-3" /></Link>
+            <Link to="/projects" className="flex items-center gap-1 text-xs font-semibold text-brand-strong hover:underline">
+              View All <ArrowRight className="h-3 w-3" />
+            </Link>
           </div>
-          <ul className="space-y-4">
+          <ul className="space-y-5">
             {data.topProjects.map((p) => (
-              <li key={p.id}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-foreground">{p.name}</p>
-                  <span className="shrink-0 text-xs font-bold text-brand">{p.progress}%</span>
-                </div>
-                <p className="mt-0.5 text-xs text-muted">
-                  {db.users.find((u) => u.id === p.ownerId)?.name ?? "Unassigned"} · due {formatDate(p.dueDate)}
-                </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                  <div className="h-full rounded-full bg-gradient-brand" style={{ width: `${p.progress}%` }} />
+              <li key={p.id} className="flex items-center gap-3">
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white ring-1 ring-white/10"
+                  style={{ background: `linear-gradient(135deg, ${avatarColor(p.id + p.name)}, #1a0508)` }}>
+                  {initials(p.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold text-foreground">{p.name}</p>
+                    <Link to="/projects" aria-label={"Open " + p.name + " in Projects"} className="shrink-0 rounded-md p-1 text-muted transition-colors hover:bg-surface-2 hover:text-foreground">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Link>
+                  </div>
+                  <p className="text-xs text-muted">{p.progress}% Complete</p>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                    <div className="h-full rounded-full bg-brand glow-red-sm" style={{ width: `${p.progress}%` }} />
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="card flex flex-col p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2.5 font-display text-sm font-bold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand text-white"><Server className="h-3.5 w-3.5" /></span>
-              System Health
-            </h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-600 ring-1 ring-emerald-500/15">
-              <span className="h-2 w-2 animate-pulse-dot rounded-full bg-emerald-500" /> All Systems Go
-            </span>
-          </div>
-          <div className="space-y-4">
-            <div className="rounded-xl border border-line bg-surface-2/50 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <p className="font-medium text-foreground">Uptime (8 weeks)</p>
-                <p className="font-bold text-emerald-600">{data.avgUptime}%</p>
-              </div>
-              <MiniSpark data={data.uptimeSeries} dataKey="v" color="#10b981" />
-            </div>
-            <div className="rounded-xl border border-line bg-surface-2/50 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <p className="font-medium text-foreground">Security Threats</p>
-                <p className="font-bold text-emerald-600">0</p>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                <div className="h-full w-[2%] rounded-full bg-emerald-500" />
-              </div>
-              <p className="mt-2 text-xs text-muted">Last scan: today — no vulnerabilities detected</p>
-            </div>
-            <div className="rounded-xl border border-line bg-surface-2/50 p-4">
-              <div className="flex items-center justify-between text-sm">
-                <p className="font-medium text-foreground">Suspended Accounts</p>
-                <p className={cn("font-bold", data.suspended > 0 ? "text-amber-600" : "text-emerald-600")}>{data.suspended}</p>
-              </div>
-              <p className="mt-1 text-xs text-muted">{data.activeUsers} active · {db.users.length} total users</p>
+        <div className="relative overflow-hidden rounded-2xl border border-brand/25 bg-[#120407] p-6">
+          <div className="pointer-events-none absolute inset-0" style={{
+            background: "radial-gradient(400px 220px at 80% 30%, rgba(242,13,24,0.28), transparent 62%), radial-gradient(300px 200px at 10% 110%, rgba(242,13,24,0.16), transparent 60%)",
+          }} />
+          <OrbEmblem className="absolute -right-3 top-1/2 h-44 w-44 -translate-y-1/2 animate-float-slow opacity-95" />
+          <div className="relative max-w-[240px]">
+            <h3 className="font-display text-[22px] font-extrabold leading-snug text-white">
+              Build <span className="text-brand-strong text-glow">a Smarter</span><br />Digital Future
+            </h3>
+            <p className="mt-2.5 text-sm leading-relaxed text-muted">
+              With G∞ Solutions, turn your ideas into reality.
+            </p>
+            <Link to="/projects" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
+              Get Started <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+            <div className="mt-6 flex items-center gap-4 text-[11px] font-semibold text-muted">
+              <span className="flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Secure</span>
+              <span className="flex items-center gap-1.5"><Zap className="h-3.5 w-3.5 text-amber-400" /> Fast</span>
+              <span className="flex items-center gap-1.5"><Star className="h-3.5 w-3.5 text-brand-strong" /> Reliable</span>
             </div>
           </div>
         </div>

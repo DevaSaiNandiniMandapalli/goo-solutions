@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Loader2, LogIn, Eye, EyeOff, AlertCircle, Mail, Lock } from "lucide-react";
+import { Loader2, LogIn, Eye, EyeOff, AlertCircle, Mail, Lock, ArrowRight, ShieldCheck, Zap, Star } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { RedGlobe } from "@/components/visuals";
 
 const DEMO = [
   { label: "Admin", email: "admin@goosolutions.io", password: "Admin@123" },
@@ -10,7 +11,7 @@ const DEMO = [
 
 const inputIcon = "absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted";
 const inputBox =
-  "w-full rounded-xl border border-line bg-surface py-2.5 pl-10 pr-11 text-sm text-foreground placeholder:text-muted/70 shadow-[0_1px_2px_rgba(16,24,40,0.04)] focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 transition-colors";
+  "w-full rounded-xl border border-line bg-surface-2/60 py-2.5 pl-10 pr-11 text-sm text-foreground placeholder:text-muted/60 focus:border-brand/60 focus:outline-none focus:ring-2 focus:ring-brand/20 transition-colors";
 
 function Form() {
   const { login, ready, user, db } = useStore();
@@ -61,7 +62,13 @@ function Form() {
 
   return (
     <div className="w-full max-w-sm">
-      <h2 className="font-display text-[26px] font-bold tracking-tight text-foreground">Welcome Back</h2>
+      <div className="mb-8 flex items-center gap-2.5 lg:hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/goo-mark.png" alt="G∞ Solutions" className="h-9 w-auto drop-shadow-[0_0_12px_rgba(242,13,24,0.55)]" />
+        <span className="font-display text-lg font-bold tracking-tight text-white">G∞ Solutions</span>
+      </div>
+
+      <h2 className="font-display text-[26px] font-extrabold tracking-tight text-white">Welcome <span className="text-brand-strong">Back</span></h2>
       <p className="mt-1 text-sm text-muted">Sign in to continue to G∞ Solutions</p>
 
       <form onSubmit={submit} className="mt-7 space-y-4">
@@ -87,21 +94,21 @@ function Form() {
         </div>
 
         {error && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger/10 px-3.5 py-3 text-sm text-danger">
+          <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger/10 px-3.5 py-3 text-sm text-danger ring-1 ring-danger/25">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
           </p>
         )}
 
         <div className="flex items-center justify-between text-sm">
           <label className="flex cursor-pointer items-center gap-2 text-muted">
-            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-line accent-red-600" />
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 rounded border-line accent-[#f20d18]" />
             Remember Me
           </label>
-          <Link to="/forgot-password" className="text-xs font-semibold text-brand hover:underline">Forgot Password?</Link>
+          <Link to="/forgot-password" className="text-xs font-semibold text-brand-strong hover:underline">Forgot Password?</Link>
         </div>
 
         <button type="submit" disabled={busy}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand/25 transition-all hover:bg-brand-strong disabled:opacity-60">
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.99] disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />} Sign In
         </button>
       </form>
@@ -112,13 +119,13 @@ function Form() {
         <span className="h-px flex-1 bg-line" />
       </div>
 
-      <div className="mt-5 rounded-2xl border border-line bg-surface-2/60 p-4">
+      <div className="mt-5 rounded-2xl border border-line bg-surface-2/40 p-4">
         <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-muted">Demo accounts — one-click fill</p>
         <div className="grid grid-cols-2 gap-2">
           {DEMO.map((d) => (
             <button key={d.label} type="button" onClick={() => quick(d)}
-              className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs shadow-sm transition-colors hover:border-brand/50">
-              <span className="block font-semibold text-foreground">{d.label}</span>
+              className="rounded-xl border border-line bg-surface px-3 py-2 text-left text-xs shadow-sm transition-all hover:border-brand/50 hover:shadow-[0_0_20px_-8px_rgba(242,13,24,0.5)]">
+              <span className="block font-bold text-white">{d.label}</span>
               <span className="block truncate text-muted">{d.email}</span>
             </button>
           ))}
@@ -127,7 +134,7 @@ function Form() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Don't have an account?{" "}
-        <Link to="/register" className="font-semibold text-brand hover:underline">Sign Up</Link>
+        <Link to="/register" className="font-semibold text-brand-strong hover:underline">Sign Up</Link>
       </p>
     </div>
   );
@@ -135,43 +142,44 @@ function Form() {
 
 export default function Login() {
   return (
-    <main className="min-h-screen lg:grid lg:grid-cols-[0.95fr_1fr_1.1fr]">
-      {/* Panel 1 — light brand */}
-      <section className="relative hidden lg:flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-brand-soft via-surface to-rose-50 px-10">
-        <div className="pointer-events-none absolute -top-24 -left-20 h-72 w-72 rounded-full bg-brand/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -right-20 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
-        <div className="relative text-center animate-fade-up">
+    <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* Left — branded visual panel */}
+      <section className="relative hidden overflow-hidden bg-[#0a0507] lg:flex lg:flex-col lg:justify-between lg:p-12">
+        <div className="pointer-events-none absolute inset-0" style={{
+          background: "radial-gradient(640px 420px at 70% 30%, rgba(242,13,24,0.20), transparent 60%), radial-gradient(500px 380px at 10% 100%, rgba(242,13,24,0.14), transparent 60%)",
+        }} />
+        <div className="grid-pattern pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(700px_500px_at_60%_40%,black,transparent)]" />
+        <RedGlobe className="absolute -bottom-32 -right-24 h-[480px] w-[480px] opacity-60 [mask-image:radial-gradient(circle_at_center,black_45%,transparent_72%)]" />
+
+        <Link to="/" className="relative flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/goo-mark.png" alt="G∞ Solutions emblem" className="mx-auto h-24 w-auto" />
-          <h1 className="mt-6 font-display text-3xl font-bold tracking-tight text-foreground">
-            G<span className="text-gradient">∞</span> Solutions
+          <img src="/goo-mark.png" alt="G∞ Solutions" className="h-10 w-auto drop-shadow-[0_0_16px_rgba(242,13,24,0.6)]" />
+          <span className="font-display text-xl font-bold tracking-tight text-white">G∞ Solutions</span>
+        </Link>
+
+        <div className="relative max-w-md animate-fade-up">
+          <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight text-white">
+            Build a <span className="text-brand-strong text-glow">Smarter</span><br />Digital Future
           </h1>
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-muted">Innovate • Secure • Grow</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-muted">
-            {["Users", "Projects", "Analytics"].map((c) => (
-              <span key={c} className="rounded-full bg-surface px-3 py-1.5 shadow-sm ring-1 ring-line">{c}</span>
-            ))}
+          <p className="mt-4 text-base leading-relaxed text-muted">
+            Innovate, Secure and Grow — users, projects, analytics and security in one premium workspace.
+          </p>
+          <div className="mt-8 flex items-center gap-5 text-xs font-semibold text-muted">
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-400" /> Secure</span>
+            <span className="flex items-center gap-1.5"><Zap className="h-4 w-4 text-amber-400" /> Fast</span>
+            <span className="flex items-center gap-1.5"><Star className="h-4 w-4 text-brand-strong" /> Reliable</span>
           </div>
         </div>
+
+        <p className="relative text-xs text-muted">© {new Date().getFullYear()} G∞ Solutions · Innovate • Secure • Grow</p>
       </section>
 
-      {/* Panel 2 — dark visual */}
-      <section className="relative hidden items-center justify-center overflow-hidden bg-[#0d0505] xl:flex">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[480px] w-[480px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand/25 blur-[120px]" />
-        <div className="pointer-events-none absolute left-1/4 top-2/3 h-72 w-72 rounded-full bg-accent/20 blur-[100px]" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.05]"
-          style={{ backgroundImage: "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
-        <div className="relative text-center animate-fade-up">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/goo-mark.png" alt="G∞ Solutions emblem" className="mx-auto h-28 w-auto drop-shadow-[0_0_45px_rgba(220,38,38,0.55)]" />
-          <p className="mt-7 font-display text-3xl font-bold tracking-tight text-white">G∞ Solutions</p>
-          <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-white/45">Innovate • Secure • Grow</p>
+      {/* Right — form */}
+      <section className="relative flex items-center justify-center overflow-hidden bg-[#0b0e15] px-6 py-12 sm:px-10">
+        <div className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-brand/8 blur-3xl" />
+        <div className="relative w-full max-w-sm animate-fade-up">
+          <Form />
         </div>
-      </section>
-
-      {/* Panel 3 — form */}
-      <section className="flex items-center justify-center bg-surface px-6 py-10 sm:px-10 lg:py-12">
-        <Form />
       </section>
     </main>
   );

@@ -120,7 +120,7 @@ export default function Users() {
                                 }}
                                 disabled={u.id === user.id}
                                 aria-label={u.status === "Active" ? "Suspend " + u.name : "Activate " + u.name}
-                                className="rounded-lg p-2 text-muted transition-colors hover:bg-amber-50 hover:text-amber-600 disabled:cursor-not-allowed disabled:opacity-40">
+                                className="rounded-lg p-2 text-muted transition-colors hover:bg-amber-500/10 hover:text-amber-400 disabled:cursor-not-allowed disabled:opacity-40">
                                 {u.status === "Active" ? <ShieldBan className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
                               </button>
                               <button onClick={() => setDeleteTarget(u.id)} disabled={u.id === user.id} aria-label={"Delete " + u.name}

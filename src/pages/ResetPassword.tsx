@@ -27,7 +27,7 @@ export default function ResetPassword() {
       <AuthShell title="Password updated" subtitle="Your new password meets all requirements."
         notice="This page completes the reset flow visually — applying it to a real account happens once the backend is connected.">
         <div className="card p-5">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/15">
             <ShieldCheck className="h-6 w-6" />
           </span>
           <p className="mt-3 font-display text-base font-bold text-foreground">All checks passed ✓</p>

@@ -12,11 +12,11 @@ export const labelCls = "block text-sm font-medium text-foreground";
 
 // --- Badge ---
 const badgeTones: Record<string, string> = {
-  brand: "bg-brand-soft text-brand-strong ring-1 ring-inset ring-brand/20",
-  info: "bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-500/20",
-  success: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-500/20",
-  warning: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-500/25",
-  danger: "bg-red-50 text-danger ring-1 ring-inset ring-danger/20",
+  brand: "bg-brand/15 text-brand-strong ring-1 ring-inset ring-brand/30",
+  info: "bg-indigo-500/10 text-indigo-400 ring-1 ring-inset ring-indigo-500/25",
+  success: "bg-emerald-500/10 text-emerald-400 ring-1 ring-inset ring-emerald-500/25",
+  warning: "bg-amber-500/10 text-amber-400 ring-1 ring-inset ring-amber-500/25",
+  danger: "bg-red-500/10 text-red-400 ring-1 ring-inset ring-red-500/25",
   neutral: "bg-surface-2 text-muted ring-1 ring-inset ring-line",
 };
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badgeTones; children: React.ReactNode }) {
@@ -38,7 +38,7 @@ export function statusTone(status: string): keyof typeof badgeTones {
 export function Avatar({ name, id, size = "md" }: { name: string; id: string; size?: "sm" | "md" | "lg" }) {
   const sizes = { sm: "h-8 w-8 text-[11px]", md: "h-10 w-10 text-xs", lg: "h-14 w-14 text-base" };
   return (
-    <span className={cn("flex shrink-0 items-center justify-center rounded-full font-bold text-white ring-2 ring-white", sizes[size])} style={{ background: avatarColor(id + name) }}>
+    <span className={cn("flex shrink-0 items-center justify-center rounded-full font-bold text-white ring-2 ring-white/10", sizes[size])} style={{ background: avatarColor(id + name) }}>
       {initials(name)}
     </span>
   );
@@ -133,7 +133,7 @@ export function StatLink({ label, value, icon: Icon, href, tone = "brand" }: {
   label: string; value: string | number; icon: React.ComponentType<{ className?: string }>; href?: string; tone?: keyof typeof badgeTones;
 }) {
   const body = (
-    <div className="card group p-5 transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-gray-200/80">
+    <div className="card group p-5 transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-black/40">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-muted">{label}</p>

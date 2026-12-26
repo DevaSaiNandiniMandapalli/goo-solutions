@@ -40,12 +40,12 @@ export default function Help() {
           <p className="mt-1 text-xs leading-relaxed text-muted">support@goosolutions.io — we reply within one business day.</p>
         </a>
         <div className="card p-5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-500/15"><MessageSquare className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400 ring-1 ring-indigo-500/15"><MessageSquare className="h-5 w-5" /></span>
           <p className="mt-3 font-display text-sm font-bold text-foreground">Live Chat</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">Coming soon — the in-app chat widget is planned for the next release.</p>
         </div>
         <div className="card p-5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-500/15"><BookOpen className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/15"><BookOpen className="h-5 w-5" /></span>
           <p className="mt-3 font-display text-sm font-bold text-foreground">Documentation</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">Browse the FAQ below for quick answers to common questions.</p>
         </div>

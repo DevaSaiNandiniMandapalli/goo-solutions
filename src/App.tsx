@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useStore } from "@/lib/store";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { LoadingBlock } from "@/components/ui";
+import Landing from "@/pages/Landing";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -20,9 +21,8 @@ function Protected({ children }: { children: React.ReactNode }) {
   const location = useLocation();
 
   useEffect(() => {
-    if (ready && user && db) {
-      const landing = db.settings.defaultLanding;
-      if (location.pathname === "/") window.location.replace(landing);
+    if (ready && user && db && location.pathname === "/") {
+      window.location.replace(db.settings.defaultLanding);
     }
   }, [ready, user, db, location.pathname]);
 
@@ -41,6 +41,7 @@ function GuestOnly({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
       <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
       <Route path="/forgot-password" element={<GuestOnly><ForgotPassword /></GuestOnly>} />
@@ -52,14 +53,7 @@ export default function App() {
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
       <Route path="/settings" element={<Protected><Settings /></Protected>} />
       <Route path="/help" element={<Protected><Help /></Protected>} />
-      <Route path="/" element={<RootRedirect />} />
       <Route path="*" element={<Protected><NotFound /></Protected>} />
     </Routes>
   );
-}
-
-function RootRedirect() {
-  const { ready, user, db } = useStore();
-  if (!ready || !db) return <div className="min-h-screen bg-background"><LoadingBlock label="Loading G∞ Solutions…" /></div>;
-  return <Navigate to={user ? db.settings.defaultLanding : "/login"} replace />;
 }
