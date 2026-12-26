@@ -2,123 +2,161 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Menu, X, ArrowRight, Zap, Cloud, BarChart3, Headphones, ShieldCheck, Users, FolderKanban,
-  ChevronDown, Play, Check, Star, Rocket, Lock, LifeBuoy, Github, Mail, Loader2,
+  ChevronDown, Play, Check, Star, Rocket, Lock, LifeBuoy, Github, Mail, Loader2, Search, Sun,
+  Home, Briefcase, Bell, Settings as Cog, TrendingUp, UserPlus, PieChart, Wrench,
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { RedGlobe, OrbEmblem } from "@/components/visuals";
-import { toast } from "@/components/toast";
-import { cn, initials, avatarColor, GB } from "@/lib/utils";
+import { Toaster, toast } from "@/components/toast";
+import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "#home", label: "Home" },
+  { href: "#home", label: "Home", active: true },
   { href: "#features", label: "Features" },
-  { href: "#solutions", label: "Solutions" },
+  { href: "#solutions", label: "Solutions", dropdown: true },
   { href: "#pricing", label: "Pricing" },
   { href: "#about", label: "About" },
   { href: "#contact", label: "Contact" },
 ];
 
-/* ---------------- mini dashboard preview (real demo data) ---------------- */
-function DashboardPreview() {
-  const { db } = useStore();
-  const users = db?.users.filter((u) => u.status === "Active").length ?? 0;
-  const projects = db?.projects.filter((p) => p.status === "Active").length ?? 0;
-  const uptime = db ? Math.round((db.uptime.reduce((a, b) => a + b, 0) / db.uptime.length) * 100) / 100 : 0;
-  const storage = db ? Math.min(50, 8 + db.projects.reduce((a, p) => a + (p.status === "Completed" ? 1.2 : 2.6), 0)) : 0;
-  const top = (db?.projects ?? []).sort((a, b) => b.progress - a.progress).slice(0, 2);
+/* ================= hero dashboard mock (showcase numbers, like the reference) ================= */
 
-  const pts = [3, 5, 6.5, 6, 7.5, 7, 8.2];
-  const W = 220, H = 60;
-  const coords = pts.map((p, i) => [(i / (pts.length - 1)) * W, H - 4 - (p / 9) * (H - 8)] as [number, number]);
+function HeroDashboardMock() {
+  const kpis = [
+    { icon: Users, v: "12,540", l: "Total Users", d: "↑ 12.5%", chip: "bg-brand/15 text-brand-strong ring-brand/30" },
+    { icon: ShieldCheck, v: "99.9%", l: "Security Rate", d: "↑ 2.1%", chip: "bg-blue-500/15 text-blue-400 ring-blue-500/30" },
+    { icon: Rocket, v: "8,750", l: "Active Projects", d: "↑ 18.2%", chip: "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30" },
+    { icon: Cloud, v: "250 GB", l: "Storage Used", d: "↑ 10.3%", chip: "bg-purple-500/15 text-purple-400 ring-purple-500/30" },
+  ];
+  const menu = [
+    { icon: Home, label: "Dashboard", active: true },
+    { icon: Users, label: "Users" },
+    { icon: FolderKanban, label: "Projects" },
+    { icon: PieChart, label: "Reports" },
+    { icon: TrendingUp, label: "Analytics" },
+    { icon: Bell, label: "Notifications", badge: "3" },
+    { icon: LifeBuoy, label: "Help & Support" },
+  ];
+  const pts = [20, 34, 42, 40, 52, 50, 62, 60, 72];
+  const W = 260, H = 84;
+  const coords = pts.map((p, i) => [(i / (pts.length - 1)) * W, H - 4 - (p / 80) * (H - 8)] as [number, number]);
   const line = coords.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
 
   return (
-    <div className="w-full overflow-hidden rounded-2xl border border-line bg-[#0b0e15]/95 shadow-[0_30px_80px_-20px_rgba(242,13,24,0.35),0_20px_60px_rgba(0,0,0,0.6)] backdrop-blur">
-      {/* topbar */}
-      <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/goo-mark.png" alt="" className="h-5 w-auto" />
-        <div className="flex h-6 flex-1 items-center gap-1.5 rounded-md border border-line bg-surface-2/70 px-2 text-[10px] text-muted">
-          <span>⌕</span> Search anything...
-        </div>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[9px] font-bold text-white">3</span>
-        <span className="flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold text-white" style={{ background: avatarColor("nanduu") }}>N</span>
-      </div>
-      {/* welcome strip */}
-      <div className="relative mx-3 mt-3 overflow-hidden rounded-lg border border-brand/25 bg-[#12060a] px-4 py-3">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(220px 80px at 85% 50%, rgba(242,13,24,0.35), transparent 65%)" }} />
-        <p className="relative text-[11px] font-bold text-white">Welcome Back, <span className="text-brand-strong">Nanduu</span>! 👋</p>
-        <p className="relative text-[9px] text-muted">Innovate, Secure and Grow with G∞ Solutions</p>
-      </div>
-      {/* kpis */}
-      <div className="mt-3 grid grid-cols-4 gap-2 px-3">
-        {[
-          { icon: Users, v: users, l: "Total Users", c: "text-brand-strong bg-brand/15 ring-brand/30" },
-          { icon: ShieldCheck, v: uptime + "%", l: "Security", c: "text-blue-400 bg-blue-500/15 ring-blue-500/30" },
-          { icon: Rocket, v: projects, l: "Projects", c: "text-emerald-400 bg-emerald-500/15 ring-emerald-500/30" },
-          { icon: Cloud, v: GB(storage), l: "Storage", c: "text-purple-400 bg-purple-500/15 ring-purple-500/30" },
-        ].map((k) => (
-          <div key={k.l} className="rounded-lg border border-line bg-surface-2/60 p-2">
-            <span className={cn("flex h-5 w-5 items-center justify-center rounded-md ring-1", k.c)}><k.icon className="h-3 w-3" /></span>
-            <p className="mt-1.5 truncate text-[11px] font-bold text-white">{k.v}</p>
-            <p className="truncate text-[8px] text-muted">{k.l}</p>
-          </div>
-        ))}
-      </div>
-      {/* chart + quick actions */}
-      <div className="mt-3 grid grid-cols-[1.6fr_1fr] gap-2 px-3 pb-3">
-        <div className="rounded-lg border border-line bg-surface-2/40 p-2.5">
-          <p className="text-[9px] font-bold text-white">Analytics Overview</p>
-          <svg viewBox={`0 0 ${W} ${H}`} className="mt-1.5 h-14 w-full" preserveAspectRatio="none" aria-hidden>
-            <path d={`${line} L${W},${H} L0,${H} Z`} fill="#f20d18" opacity="0.12" />
-            <path d={line} fill="none" stroke="#f20d18" strokeWidth="2" />
-            {coords.map((c, i) => <circle key={i} cx={c[0]} cy={c[1]} r="2" fill="#f20d18" />)}
-          </svg>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-surface-2/40 p-2">
-          {["Add User", "Project", "Reports", "Settings"].map((l) => (
-            <span key={l} className="flex items-center justify-center rounded-md border border-line bg-surface px-1 text-center text-[7px] font-semibold text-muted">{l}</span>
-          ))}
-        </div>
-      </div>
-      {/* top projects */}
-      <div className="border-t border-line px-3 py-2.5">
-        {top.map((p) => (
-          <div key={p.id} className="mb-1.5 last:mb-0">
-            <div className="flex items-center justify-between text-[9px]">
-              <span className="truncate font-semibold text-white">{p.name}</span>
-              <span className="text-muted">{p.progress}%</span>
+    <div className="relative" style={{ perspective: "1800px" }}>
+      <div className="absolute -inset-10 rounded-[36px] bg-brand/15 blur-3xl" aria-hidden />
+      <div className="absolute -inset-1 rounded-2xl bg-gradient-to-tr from-brand/40 via-brand/10 to-transparent blur-[6px]" aria-hidden />
+      <div
+        className="relative overflow-hidden rounded-xl border border-[#3a1218] bg-[#0a0c12] shadow-[0_50px_120px_-30px_rgba(242,13,24,0.45),0_40px_90px_rgba(0,0,0,0.7)]"
+        style={{ transform: "rotateY(-16deg) rotateX(5deg) rotateZ(-1deg)" }}>
+        <div className="flex">
+          {/* mini sidebar */}
+          <div className="hidden w-[118px] shrink-0 flex-col border-r border-line bg-[#080a10] p-2.5 sm:flex">
+            <div className="flex items-center gap-1.5 px-1 pb-3 pt-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/goo-mark.png" alt="" className="h-4 w-auto" />
+              <span className="text-[8px] font-bold text-white">G∞ Solutions</span>
             </div>
-            <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${p.progress}%` }} />
+            <div className="space-y-0.5">
+              {menu.map((m) => (
+                <div key={m.label} className={cn(
+                  "flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[8px] font-semibold",
+                  m.active ? "bg-brand text-white glow-red-sm" : "text-muted",
+                )}>
+                  <m.icon className="h-2.5 w-2.5" /> {m.label}
+                  {m.badge && <span className="ml-auto flex h-2.5 min-w-[10px] items-center justify-center rounded-full bg-brand px-0.5 text-[6px] font-bold text-white">{m.badge}</span>}
+                </div>
+              ))}
             </div>
           </div>
-        ))}
+          {/* mini main */}
+          <div className="min-w-0 flex-1 p-2.5">
+            {/* topbar */}
+            <div className="flex items-center gap-2">
+              <div className="flex h-5 flex-1 items-center gap-1.5 rounded-md border border-line bg-surface-2/70 px-2 text-[8px] text-muted">⌕ Search anything...</div>
+              <span className="relative text-muted"><Bell className="h-3 w-3" /><span className="absolute -right-1 -top-1 flex h-2 min-w-[8px] items-center justify-center rounded-full bg-brand px-0.5 text-[5px] font-bold text-white">3</span></span>
+              <span className="flex items-center gap-1"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-rose-700 text-[6px] font-bold text-white">N</span><span className="text-[8px] font-semibold text-white">Nanduu</span></span>
+            </div>
+            {/* welcome banner */}
+            <div className="relative mt-2 overflow-hidden rounded-lg border border-brand/25 bg-[#12060a] px-3 py-2.5">
+              <div className="absolute inset-0" style={{ background: "radial-gradient(240px 90px at 88% 50%, rgba(242,13,24,0.4), transparent 65%)" }} />
+              <RedGlobe className="absolute -right-3 top-1/2 h-16 w-16 -translate-y-1/2 opacity-80 [mask-image:linear-gradient(to_left,black_50%,transparent_95%)]" />
+              <p className="relative text-[10px] font-extrabold text-white">Welcome Back, <span className="text-brand-strong">Nanduu</span>! 👋</p>
+              <p className="relative text-[7px] text-muted">Innovate, Secure and Grow with G∞ Solutions</p>
+            </div>
+            {/* kpis */}
+            <div className="mt-2 grid grid-cols-4 gap-1.5">
+              {kpis.map((k) => (
+                <div key={k.l} className="rounded-md border border-line bg-surface-2/50 p-1.5">
+                  <div className="flex items-center gap-1">
+                    <span className={cn("flex h-3.5 w-3.5 items-center justify-center rounded ring-1", k.chip)}><k.icon className="h-2 w-2" /></span>
+                    <span className="text-[6px] font-bold text-emerald-400">{k.d}</span>
+                  </div>
+                  <p className="mt-1 truncate text-[10px] font-extrabold text-white">{k.v}</p>
+                  <p className="truncate text-[6px] text-muted">{k.l}</p>
+                </div>
+              ))}
+            </div>
+            {/* chart + quick actions */}
+            <div className="mt-2 grid grid-cols-[1.7fr_1fr] gap-1.5">
+              <div className="rounded-md border border-line bg-surface-2/40 p-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-[8px] font-bold text-white">Analytics Overview</p>
+                  <div className="flex gap-0.5">
+                    {["7D", "30D", "90D", "1Y"].map((r, i) => (
+                      <span key={r} className={cn("rounded px-1 py-0.5 text-[5px] font-bold", i === 0 ? "bg-brand text-white" : "text-muted")}>{r}</span>
+                    ))}
+                  </div>
+                </div>
+                <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 h-16 w-full" preserveAspectRatio="none" aria-hidden>
+                  <path d={`${line} L${W},${H} L0,${H} Z`} fill="#f20d18" opacity="0.16" />
+                  <path d={line} fill="none" stroke="#f20d18" strokeWidth="2" />
+                  {coords.map((c, i) => <circle key={i} cx={c[0]} cy={c[1]} r="1.8" fill="#f20d18" />)}
+                </svg>
+                <div className="flex justify-between px-1 text-[5px] text-muted"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+              </div>
+              <div className="rounded-md border border-line bg-surface-2/40 p-2">
+                <p className="text-[8px] font-bold text-white">Quick Actions</p>
+                <div className="mt-1.5 grid grid-cols-2 gap-1">
+                  {[["Add User", UserPlus], ["New Project", FolderKanban], ["View Reports", BarChart3], ["Settings", Cog]].map(([l, I]: any) => (
+                    <span key={l} className="flex flex-col items-center gap-0.5 rounded border border-line bg-surface px-0.5 py-1.5">
+                      <I className="h-2.5 w-2.5 text-brand-strong" />
+                      <span className="text-[5px] font-semibold text-muted">{l}</span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-/* ---------------- page ---------------- */
+/* ================= page ================= */
 
 export default function Landing() {
-  const { db } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [contact, setContact] = useState({ name: "", email: "", message: "" });
   const [sending, setSending] = useState(false);
 
-  useEffect(() => { setMenuOpen(false); }, []);
-
-  const uptime = db ? Math.round((db.uptime.reduce((a, b) => a + b, 0) / db.uptime.length) * 100) / 100 : 99.9;
-  const userCount = db?.users.length ?? 0;
-  const projectCount = db?.projects.length ?? 0;
+  useEffect(() => { setMenuOpen(false); setSolutionsOpen(false); }, []);
 
   const FEATURES = [
-    { icon: Zap, title: "Enterprise Security", desc: "Your data stays protected with role-based access, account controls and continuous monitoring.", tone: "text-brand-strong bg-brand/15 ring-brand/30" },
-    { icon: Cloud, title: "Scalable Cloud", desc: "Grow without limits with flexible infrastructure and generous storage for every project.", tone: "text-blue-400 bg-blue-500/10 ring-blue-500/25" },
-    { icon: BarChart3, title: "Advanced Analytics", desc: "Turn data into actionable insights with growth, performance and usage analytics.", tone: "text-emerald-400 bg-emerald-500/10 ring-emerald-500/25" },
-    { icon: Headphones, title: "24/7 Support", desc: "Get help whenever you need it — documentation, FAQ and a direct line to the team.", tone: "text-purple-400 bg-purple-500/10 ring-purple-500/25" },
+    { icon: Zap, title: "Enterprise Security", desc: "Your data stays protected with industry-leading security.", tone: "bg-brand/15 text-brand-strong ring-brand/30" },
+    { icon: Cloud, title: "Scalable Cloud", desc: "Grow without limits with flexible infrastructure.", tone: "bg-brand/15 text-brand-strong ring-brand/30" },
+    { icon: BarChart3, title: "Advanced Analytics", desc: "Turn data into actionable insights.", tone: "bg-brand/15 text-brand-strong ring-brand/30" },
+    { icon: Headphones, title: "24/7 Support", desc: "Get help whenever you need it.", tone: "bg-brand/15 text-brand-strong ring-brand/30" },
+  ];
+
+  const STATS = [
+    { icon: Users, v: "50K+", l: "Active Users" },
+    { icon: ShieldCheck, v: "99.9%", l: "Uptime" },
+    { icon: Rocket, v: "1M+", l: "Projects Delivered" },
+    { icon: Star, v: "4.9/5", l: "Customer Rating" },
   ];
 
   const SOLUTIONS = [
@@ -151,9 +189,10 @@ export default function Landing() {
 
   return (
     <div id="home" className="min-h-screen overflow-x-clip">
+      <Toaster />
       {/* ================= NAV ================= */}
-      <header className="sticky top-0 z-50 border-b border-line/60 bg-[#080a10]/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 lg:px-6">
+      <header className="sticky top-0 z-50 border-b border-line/50 bg-[#080a10]/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between gap-4 px-4 lg:px-6">
           <Link to="/" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/goo-mark.png" alt="G∞ Solutions" className="h-8 w-auto drop-shadow-[0_0_12px_rgba(242,13,24,0.55)]" />
@@ -161,14 +200,39 @@ export default function Landing() {
           </Link>
           <nav className="hidden items-center gap-7 lg:flex" aria-label="Landing navigation">
             {NAV_LINKS.map((l) => (
-              <a key={l.href} href={l.href} className="text-sm font-medium text-muted transition-colors hover:text-white">
-                {l.label}
-              </a>
+              l.dropdown ? (
+                <div key={l.href} className="group relative">
+                  <a href={l.href} className="flex items-center gap-1 text-sm font-medium text-muted transition-colors hover:text-white">
+                    {l.label} <ChevronDown className="h-3.5 w-3.5 transition-transform group-hover:rotate-180" />
+                  </a>
+                  <div className="invisible absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 pt-3 opacity-0 transition-all group-hover:visible group-hover:opacity-100">
+                    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-2xl shadow-black/60">
+                      {[["User Management", Users], ["Project Tracking", FolderKanban], ["Analytics & Reports", BarChart3], ["Security & Roles", Lock]].map(([label, I]: any) => (
+                        <a key={label} href="#solutions" className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-white">
+                          <I className="h-4 w-4 text-brand-strong" /> {label}
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <a key={l.href} href={l.href} className={cn(
+                  "relative text-sm font-medium transition-colors hover:text-white",
+                  l.active ? "text-brand-strong" : "text-muted",
+                )}>
+                  {l.label}
+                  {l.active && <span className="absolute -bottom-[21px] left-0 right-0 h-0.5 rounded-full bg-brand-strong glow-red-sm" />}
+                </a>
+              )
             ))}
           </nav>
-          <div className="hidden items-center gap-3 lg:flex">
-            <Link to="/login" className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold text-white transition-all hover:border-brand/50 hover:bg-surface-2">Sign In</Link>
-            <Link to="/register" className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
+          <div className="hidden items-center gap-2.5 lg:flex">
+            <button onClick={() => toast("info", "Search lives inside the workspace — sign in to try it.")} aria-label="Search"
+              className="rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-white"><Search className="h-[18px] w-[18px]" /></button>
+            <button onClick={() => toast("info", "Dark mode is the signature G∞ look — a light theme is coming soon.")} aria-label="Theme"
+              className="rounded-lg p-2 text-muted transition-colors hover:bg-surface-2 hover:text-white"><Sun className="h-[18px] w-[18px]" /></button>
+            <Link to="/login" className="rounded-xl border border-line bg-surface px-5 py-2 text-sm font-semibold text-white transition-all hover:border-brand/50 hover:bg-surface-2">Sign In</Link>
+            <Link to="/register" className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
               Get Started <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -196,28 +260,31 @@ export default function Landing() {
       {/* ================= HERO ================= */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0" style={{
-          background: "radial-gradient(900px 500px at 78% 20%, rgba(242,13,24,0.16), transparent 60%), radial-gradient(700px 420px at 8% 90%, rgba(242,13,24,0.10), transparent 60%)",
+          background: "radial-gradient(1000px 520px at 72% 10%, rgba(242,13,24,0.17), transparent 60%), radial-gradient(900px 480px at 20% 100%, rgba(242,13,24,0.20), transparent 62%)",
         }} />
-        <div className="grid-pattern pointer-events-none absolute inset-0 opacity-50 [mask-image:radial-gradient(900px_600px_at_70%_30%,black,transparent)]" />
-        <RedGlobe className="absolute -right-40 top-10 hidden h-[560px] w-[560px] opacity-40 lg:block [mask-image:radial-gradient(circle_at_center,black_40%,transparent_70%)]" />
+        <div className="grid-pattern pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(1000px_600px_at_65%_25%,black,transparent)]" />
+        {/* red light streaks */}
+        <div className="pointer-events-none absolute -bottom-52 left-1/2 h-[420px] w-[140%] -translate-x-1/2 rounded-[100%] border-t-[3px] border-brand/50 blur-[6px]" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-64 left-1/2 h-[460px] w-[120%] -translate-x-1/2 rounded-[100%] border-t-2 border-brand/30 blur-[10px]" aria-hidden />
+        <RedGlobe className="absolute -left-44 top-24 hidden h-[500px] w-[500px] opacity-25 xl:block [mask-image:radial-gradient(circle_at_center,black_40%,transparent_70%)]" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-20 pt-16 lg:grid-cols-2 lg:px-6 lg:pb-28 lg:pt-24">
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-24 pt-14 lg:grid-cols-[0.92fr_1.08fr] lg:px-6 lg:pb-28 lg:pt-16">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-4 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">
               <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-brand-strong" />
               Innovative Technology. Real Impact.
             </span>
-            <h1 className="mt-6 font-display text-[42px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-[56px] lg:text-[64px]">
+            <h1 className="mt-6 font-display text-[44px] font-extrabold leading-[1.02] tracking-tight text-white sm:text-[58px] lg:text-[64px]">
               Build a <span className="text-brand-strong text-glow">Smarter</span><br />Digital Future
             </h1>
-            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-lg">
+            <p className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:text-[17px]">
               G∞ Solutions empowers you with secure, scalable and intelligent solutions to grow faster, work smarter and achieve more.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <Link to="/register" className="inline-flex items-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
                 Get Started <ArrowRight className="h-4 w-4" />
               </Link>
-              <a href="#features" className="inline-flex items-center gap-2.5 rounded-xl border border-line bg-surface px-6 py-3 text-sm font-semibold text-white transition-all hover:border-brand/40 hover:bg-surface-2">
+              <a href="#features" className="inline-flex items-center gap-2.5 rounded-xl border border-line bg-surface/70 px-6 py-3 text-sm font-semibold text-white transition-all hover:border-brand/40 hover:bg-surface-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand/15 text-brand-strong ring-1 ring-brand/30">
                   <Play className="h-3 w-3 fill-current" />
                 </span>
@@ -225,37 +292,45 @@ export default function Landing() {
               </a>
             </div>
           </div>
-          <div className="relative animate-fade-up [animation-delay:120ms]">
-            <div className="absolute -inset-8 rounded-[32px] bg-brand/10 blur-3xl" aria-hidden />
-            <div className="relative rotate-0 transition-transform duration-500 hover:rotate-0 lg:-rotate-1">
-              <DashboardPreview />
-            </div>
+          <div className="animate-fade-up [animation-delay:120ms]">
+            <HeroDashboardMock />
           </div>
         </div>
       </section>
 
       {/* ================= TRUST STRIP ================= */}
-      <section className="border-y border-line/60 bg-surface/40">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-3 px-4 py-6 lg:justify-between lg:px-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Trusted by<br className="hidden sm:block" /> leading organizations</p>
-          {["Fintech", "Healthcare", "E-commerce", "Education", "SaaS", "Logistics"].map((s) => (
-            <span key={s} className="font-display text-base font-bold tracking-wide text-muted/70 transition-colors hover:text-muted">{s}</span>
+      <section className="border-y border-line/50 bg-[#070810]">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-10 gap-y-4 px-4 py-7 lg:justify-between lg:px-6">
+          <p className="text-xs font-semibold leading-snug text-muted">Trusted by<br />leading organizations</p>
+          <span className="hidden h-8 w-px bg-line sm:block" />
+          {[
+            <span key="g" className="font-display text-lg font-semibold tracking-tight">Google</span>,
+            <span key="m" className="flex items-center gap-1.5 text-base font-semibold"><span className="grid grid-cols-2 gap-[1.5px]">{[0, 1, 2, 3].map((i) => <span key={i} className="h-[5px] w-[5px] bg-current" />)}</span>Microsoft</span>,
+            <span key="a" className="font-display text-lg font-bold lowercase tracking-tight">aws</span>,
+            <span key="f" className="flex items-center gap-1 text-lg font-bold"><span className="text-xl leading-none">∞</span>Meta</span>,
+            <span key="o" className="text-base font-bold tracking-[0.22em]">ORACLE</span>,
+            <span key="i" className="font-display text-lg font-bold lowercase tracking-tight">intel</span>,
+            <span key="c" className="flex items-center gap-1.5 text-base font-bold lowercase"><span className="text-[9px] tracking-[-1px]">|‖|‖|</span>cisco</span>,
+          ].map((logo, i) => (
+            <span key={i} className="text-[#5b6472] transition-colors duration-300 hover:text-[#9aa3b2]">{logo}</span>
           ))}
         </div>
       </section>
 
       {/* ================= FEATURES ================= */}
-      <section id="features" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 lg:px-6">
+      <section id="features" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 lg:px-6">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {FEATURES.map((f, i) => (
-            <div key={f.title} className="card group relative p-6 transition-all hover:-translate-y-1 hover:border-brand/35 hover:shadow-[0_20px_50px_-20px_rgba(242,13,24,0.35)] animate-fade-up" style={{ animationDelay: `${i * 70}ms` }}>
-              <span className={cn("flex h-12 w-12 items-center justify-center rounded-2xl ring-1 transition-transform group-hover:scale-110", f.tone)}>
-                <f.icon className="h-6 w-6" />
+            <div key={f.title} className="card group relative flex gap-4 p-5 transition-all hover:-translate-y-1 hover:border-brand/40 hover:shadow-[0_20px_50px_-20px_rgba(242,13,24,0.4)] animate-fade-up" style={{ animationDelay: `${i * 70}ms` }}>
+              <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-110", f.tone)}>
+                <f.icon className="h-5 w-5" />
               </span>
-              <h3 className="mt-4 font-display text-base font-bold text-white">{f.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{f.desc}</p>
+              <div className="min-w-0 pr-8">
+                <h3 className="font-display text-[15px] font-bold text-white">{f.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted">{f.desc}</p>
+              </div>
               <Link to="/register" aria-label={"Get started with " + f.title}
-                className="mt-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-all group-hover:border-brand/40 group-hover:bg-brand/10 group-hover:text-brand-strong">
+                className="absolute right-4 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-line text-muted transition-all group-hover:border-brand/50 group-hover:bg-brand/10 group-hover:text-brand-strong">
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
@@ -264,47 +339,47 @@ export default function Landing() {
       </section>
 
       {/* ================= ABOUT ================= */}
-      <section id="about" className="relative scroll-mt-20 overflow-hidden border-y border-line/60 bg-surface/30 py-20">
-        <div className="pointer-events-none absolute -left-32 top-1/2 h-[480px] w-[480px] -translate-y-1/2 rounded-full bg-brand/10 blur-[110px]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 lg:grid-cols-[0.9fr_1.4fr] lg:px-6">
+      <section id="about" className="relative scroll-mt-20 overflow-hidden border-t border-line/50 py-16">
+        <div className="pointer-events-none absolute -left-40 top-1/2 h-[560px] w-[560px] -translate-y-1/2 rounded-full bg-brand/15 blur-[130px]" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 lg:grid-cols-[0.75fr_1.55fr] lg:px-6">
           <div className="relative mx-auto animate-fade-up">
-            <div className="absolute inset-0 -m-10 rounded-full border border-brand/15" />
-            <div className="absolute inset-0 -m-20 rounded-full border border-brand/8" />
-            <OrbEmblem className="h-56 w-56 animate-float-slow sm:h-64 sm:w-64" />
+            <div className="absolute inset-0 -m-8 rounded-full border border-brand/20" />
+            <div className="absolute inset-0 -m-16 rounded-full border border-brand/10" />
+            <div className="absolute inset-0 -m-24 rounded-full border border-brand/5" />
+            <OrbEmblem className="h-52 w-52 animate-float-slow sm:h-60 sm:w-60" />
           </div>
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" /> About G∞ Solutions
-            </span>
-            <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Innovate. Secure. <span className="text-brand-strong text-glow">Grow.</span>
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-muted">
-              We are a next-generation technology company focused on building secure, scalable and innovative solutions for a smarter digital tomorrow. Our platform brings user management, project tracking, analytics and security into one premium workspace.
-            </p>
-            <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
-              {[
-                { icon: Users, v: String(userCount), l: "Workspace Users" },
-                { icon: ShieldCheck, v: uptime + "%", l: "Uptime" },
-                { icon: Rocket, v: String(projectCount), l: "Projects Built" },
-                { icon: LifeBuoy, v: "24/7", l: "Support" },
-              ].map((s) => (
-                <div key={s.l}>
-                  <s.icon className="h-5 w-5 text-brand-strong" />
-                  <p className="mt-2 font-display text-2xl font-extrabold text-white">{s.v}</p>
-                  <p className="text-xs text-muted">{s.l}</p>
-                </div>
-              ))}
+            <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+              <div>
+                <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-strong" /> About G∞ Solutions
+                </span>
+                <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                  Innovate. Secure. <span className="text-brand-strong text-glow">Grow.</span>
+                </h2>
+                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+                  We are a next-generation technology company focused on building secure, scalable and innovative solutions for a smarter digital tomorrow.
+                </p>
+                <a href="#solutions" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
+                  Learn More <ArrowRight className="h-4 w-4" />
+                </a>
+              </div>
+              <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:gap-x-4">
+                {STATS.map((s, i) => (
+                  <div key={s.l} className={cn("text-center", i > 0 && "sm:border-l sm:border-line/70")}>
+                    <s.icon className="mx-auto h-6 w-6 text-brand-strong" />
+                    <p className="mt-2 font-display text-[22px] font-extrabold text-white">{s.v}</p>
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted">{s.l}</p>
+                  </div>
+                ))}
+              </div>
             </div>
-            <a href="#solutions" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white glow-red-sm transition-all hover:bg-brand-strong active:scale-[0.98]">
-              Learn More <ArrowRight className="h-4 w-4" />
-            </a>
           </div>
         </div>
       </section>
 
       {/* ================= SOLUTIONS ================= */}
-      <section id="solutions" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 lg:px-6">
+      <section id="solutions" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 lg:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">Solutions</span>
           <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">Everything your team needs, <span className="text-brand-strong">in one place</span></h2>
@@ -333,7 +408,7 @@ export default function Landing() {
       </section>
 
       {/* ================= PRICING ================= */}
-      <section id="pricing" className="scroll-mt-20 border-y border-line/60 bg-surface/30 py-20">
+      <section id="pricing" className="scroll-mt-20 border-y border-line/50 bg-surface/30 py-16">
         <div className="mx-auto max-w-7xl px-4 lg:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">Pricing</span>
@@ -380,9 +455,8 @@ export default function Landing() {
       </section>
 
       {/* ================= FAQ + CONTACT ================= */}
-      <section className="mx-auto max-w-7xl px-4 py-20 lg:px-6">
+      <section className="mx-auto max-w-7xl px-4 py-16 lg:px-6">
         <div className="grid gap-10 lg:grid-cols-2">
-          {/* FAQ */}
           <div id="faq" className="scroll-mt-20">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">FAQ</span>
             <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">Questions, answered</h2>
@@ -404,7 +478,6 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Contact */}
           <div id="contact" className="scroll-mt-20">
             <span className="inline-flex items-center gap-2 rounded-full bg-brand/12 px-3.5 py-1.5 text-xs font-semibold text-brand-strong ring-1 ring-brand/30">Contact</span>
             <h2 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-white">Let's talk</h2>
@@ -465,7 +538,7 @@ export default function Landing() {
       </section>
 
       {/* ================= FOOTER ================= */}
-      <footer className="border-t border-line/60 bg-[#06070c]">
+      <footer className="border-t border-line/50 bg-[#06070c]">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-4 lg:px-6">
           <div>
             <div className="flex items-center gap-2.5">
@@ -511,7 +584,7 @@ export default function Landing() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-line/60">
+        <div className="border-t border-line/50">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 lg:px-6">
             <p className="text-xs text-muted">© {new Date().getFullYear()} G∞ Solutions. All rights reserved.</p>
             <p className="flex items-center gap-1.5 text-xs text-muted">
