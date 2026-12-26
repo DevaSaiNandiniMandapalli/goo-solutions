@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { to: "/reports", label: "Reports", icon: BarChart3, roles: ["Admin", "Member", "Viewer"] },
   { to: "/reports", label: "Analytics", icon: TrendingUp, roles: ["Admin", "Member", "Viewer"] },
   { to: "/settings", label: "Settings", icon: Settings, roles: ["Admin", "Member", "Viewer"] },
+  { to: "__notif__", label: "Notifications", icon: Bell, roles: ["Admin", "Member", "Viewer"] },
   { to: "/help", label: "Help & Support", icon: LifeBuoy, roles: ["Admin", "Member", "Viewer"] },
 ];
 
@@ -216,7 +217,11 @@ export function AppLayout({ user, children }: { user: SessionUser; children: Rea
   const upgradeCard = (
     <div className="relative overflow-hidden rounded-2xl border border-brand/25 bg-gradient-to-b from-[#1c070b] to-[#0c0508] p-4 text-center">
       <div className="pointer-events-none absolute -top-10 left-1/2 h-24 w-24 -translate-x-1/2 rounded-full bg-brand/25 blur-2xl" />
-      <OrbEmblem className="relative mx-auto h-16 w-16" />
+      <div className="relative mx-auto h-24 w-24">
+        <div className="absolute inset-0 -m-3 rounded-full border border-brand/25" aria-hidden />
+        <div className="absolute inset-0 -m-7 rounded-full border border-brand/10" aria-hidden />
+        <OrbEmblem className="h-24 w-24 animate-breathe" />
+      </div>
       <p className="relative mt-3 font-display text-sm font-bold text-white">Upgrade to Pro</p>
       <p className="relative mt-1 text-[11px] leading-snug text-muted">Unlock advanced features and grow faster.</p>
       <button
@@ -241,31 +246,28 @@ export function AppLayout({ user, children }: { user: SessionUser; children: Rea
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Main navigation">
-        {nav.map((n, i) => {
-          const active = location.pathname === n.to && !(n.label === "Analytics" && location.pathname === "/reports" && false) ? location.pathname === n.to : false;
-          return (
+        {nav.map((n) =>
+          n.to === "__notif__" ? (
+            <button key="notif-nav" onClick={() => setNotifOpen((s) => !s)}
+              className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted transition-all hover:bg-surface-2 hover:text-foreground">
+              <Bell className="h-[18px] w-[18px]" /> Notifications
+              {unread > 0 && (
+                <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white glow-red-sm">{unread}</span>
+              )}
+            </button>
+          ) : (
             <NavLink key={n.label} to={n.to}
               className={({ isActive }) => cn(
                 "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all",
                 isActive && n.label !== "Analytics"
-                  ? "bg-gradient-to-r from-brand to-[#a3121f] font-semibold text-white glow-red-sm"
+                  ? "bg-gradient-to-r from-brand to-[#9e0a10] font-semibold text-white glow-red-sm"
                   : "text-muted hover:bg-surface-2 hover:text-foreground",
               )}>
               <n.icon className="h-[18px] w-[18px]" />
               {n.label}
             </NavLink>
-          );
-        })}
-        <button onClick={() => setNotifOpen((s) => !s)}
-          className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted transition-all hover:bg-surface-2 hover:text-foreground">
-          <Bell className="h-[18px] w-[18px]" /> Notifications
-          {unread > 0 && (
-            <span className="ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand px-1.5 text-[10px] font-bold text-white glow-red-sm">{unread}</span>
-          )}
-        </button>
-        <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-muted transition-all hover:bg-danger/10 hover:text-danger">
-          <LogOut className="h-[18px] w-[18px]" /> Logout
-        </button>
+          )
+        )}
       </nav>
 
       <div className="p-4">{upgradeCard}</div>
